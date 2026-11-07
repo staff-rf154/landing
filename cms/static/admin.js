@@ -90,6 +90,9 @@
   }
 
   function makeField(field, obj, wide) {
+    if (field.type === 'section') {
+      return node('div', 'group-title', field.label);
+    }
     var wrap = node('div', 'field' + (wide || field.type === 'textarea' || field.type === 'list' || field.type === 'group' ? ' wide' : ''));
     if (field.type !== 'bool') wrap.appendChild(node('label', null, field.label));
 
@@ -108,6 +111,7 @@
       var lab = node('label', 'check');
       var cb = document.createElement('input');
       cb.type = 'checkbox';
+      cb.dataset.key = field.key;
       cb.checked = !!obj[field.key];
       cb.addEventListener('change', function () { obj[field.key] = cb.checked; setDirty(); });
       lab.appendChild(cb);
@@ -115,6 +119,8 @@
       wrap.appendChild(lab);
     } else if (field.type === 'select') {
       var sel = document.createElement('select');
+      sel.dataset.key = field.key;
+      if (field.dynamic) sel.dataset.dynamic = field.dynamic;
       (field.options || []).forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt; o.textContent = opt;
@@ -271,6 +277,198 @@
     return wrap;
   }
 
+  function apiJson(url, options) {
+    var opts = Object.assign({ credentials: 'same-origin' }, options || {});
+    return fetch(url, opts).then(function (res) {
+      if (res.status === 401) { location.href = '/admin/login'; throw new Error('Сессия истекла'); }
+      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.detail || 'Ошибка запроса'); });
+      return res.json();
+    });
+  }
+
+  function certSelect() {
+    return document.querySelector('select[data-dynamic="certs"]');
+  }
+
+  function setCertEnabled(flag) {
+    content.settings.https_enabled = flag;
+    var box = document.querySelector('input[data-key="https_enabled"]');
+    if (box) box.checked = flag;
+  }
+
+  function setCertOptions(names) {
+    var sel = certSelect();
+    if (!sel) return;
+    var current = content.settings.https_cert || '';
+    var all = names.slice();
+    if (current && all.indexOf(current) === -1) all.push(current);
+    sel.replaceChildren();
+    if (!all.length) {
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = 'Нет загруженных сертификатов';
+      sel.appendChild(empty);
+      return;
+    }
+    all.forEach(function (name) {
+      var o = document.createElement('option');
+      o.value = name;
+      o.textContent = (name === current && names.indexOf(name) === -1) ? name + ' (не найден)' : name;
+      sel.appendChild(o);
+    });
+    if (current) sel.value = current;
+  }
+
+  function renderCertList(certs) {
+    var holder = document.getElementById('cert-list');
+    if (!holder) return;
+    holder.replaceChildren();
+    if (!certs.length) {
+      holder.appendChild(node('p', 'cert-empty', 'Сертификатов пока нет. Загрузите файлы или создайте самоподписанный.'));
+      return;
+    }
+    certs.forEach(function (cert) {
+      var item = node('div', 'cert-item' + (cert.active ? ' is-active' : '') + (cert.valid ? '' : ' is-invalid'));
+      var main = node('div', 'cert-main');
+      main.appendChild(node('b', null, cert.name));
+      var parts = [];
+      if (cert.valid) {
+        if (cert.subject) parts.push(cert.subject);
+        if (cert.self_signed) parts.push('самоподписанный');
+        if (typeof cert.days_left === 'number') parts.push(cert.days_left >= 0 ? 'осталось дней: ' + cert.days_left : 'срок истёк');
+      } else {
+        parts.push(cert.error || 'некорректный сертификат');
+      }
+      main.appendChild(node('span', 'cert-meta', parts.join(' · ')));
+      if (cert.active) main.appendChild(node('span', 'cert-badge', 'используется'));
+      item.appendChild(main);
+
+      var actions = node('div', 'cert-actions');
+      if (cert.valid && !cert.active) {
+        var use = node('button', 'btn-ghost', 'Использовать');
+        use.type = 'button';
+        use.addEventListener('click', function () {
+          content.settings.https_cert = cert.name;
+          setCertEnabled(true);
+          var sel = certSelect();
+          if (sel) sel.value = cert.name;
+          setDirty();
+          renderCertList(certs.map(function (c) { return Object.assign({}, c, { active: c.name === cert.name }); }));
+          toast('Сертификат выбран. Нажмите «Сохранить».');
+        });
+        actions.appendChild(use);
+      }
+      var del = node('button', 'btn-ghost danger', 'Удалить');
+      del.type = 'button';
+      del.addEventListener('click', function () {
+        if (!confirm('Удалить сертификат «' + cert.name + '»?')) return;
+        apiJson('/admin/api/certs/' + encodeURIComponent(cert.name), { method: 'DELETE' })
+          .then(function () { toast('Сертификат удалён'); loadCerts(); })
+          .catch(function (e) { toast(e.message || 'Не удалось удалить', true); });
+      });
+      actions.appendChild(del);
+      item.appendChild(actions);
+      holder.appendChild(item);
+    });
+  }
+
+  function loadCerts() {
+    return apiJson('/admin/api/certs').then(function (data) {
+      var names = data.certs.filter(function (c) { return c.valid; }).map(function (c) { return c.name; });
+      setCertOptions(names);
+      renderCertList(data.certs);
+    }).catch(function (e) { toast(e.message || 'Не удалось загрузить сертификаты', true); });
+  }
+
+  function labeled(text, input) {
+    var wrap = node('label', 'cert-input');
+    wrap.appendChild(node('span', null, text));
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function buildHttpsPanel() {
+    var panel = node('div', 'https-panel');
+
+    var head = node('div', 'https-head');
+    head.appendChild(node('h3', null, 'Сертификаты HTTPS'));
+    var refresh = node('button', 'btn-ghost', 'Обновить');
+    refresh.type = 'button';
+    refresh.addEventListener('click', function () { loadCerts(); });
+    head.appendChild(refresh);
+    panel.appendChild(head);
+    panel.appendChild(node('p', 'https-hint', 'HTTPS поднимается на порту 8443 сразу после сохранения настроек. Если сертификат не выбран, сайт продолжает работать только по HTTP.'));
+
+    var list = node('div', 'cert-list');
+    list.id = 'cert-list';
+    panel.appendChild(list);
+
+    var upload = node('div', 'cert-form');
+    upload.appendChild(node('h4', null, 'Загрузить сертификат'));
+    var upName = document.createElement('input');
+    upName.type = 'text';
+    upName.placeholder = 'имя, например letsencrypt';
+    var upCert = document.createElement('input');
+    upCert.type = 'file';
+    upCert.accept = '.pem,.crt,.cer';
+    var upKey = document.createElement('input');
+    upKey.type = 'file';
+    upKey.accept = '.pem,.key';
+    upload.appendChild(labeled('Имя', upName));
+    upload.appendChild(labeled('Сертификат (PEM)', upCert));
+    upload.appendChild(labeled('Приватный ключ (PEM)', upKey));
+    var upBtn = node('button', 'btn-primary', 'Загрузить');
+    upBtn.type = 'button';
+    upBtn.addEventListener('click', function () {
+      if (!upCert.files[0] || !upKey.files[0]) { toast('Выберите сертификат и ключ', true); return; }
+      var fd = new FormData();
+      fd.append('name', upName.value.trim());
+      fd.append('certificate', upCert.files[0]);
+      fd.append('key', upKey.files[0]);
+      upBtn.disabled = true;
+      apiJson('/admin/api/certs/upload', { method: 'POST', body: fd }).then(function (data) {
+        toast('Сертификат загружен: ' + data.cert.name);
+        upName.value = ''; upCert.value = ''; upKey.value = '';
+        loadCerts();
+      }).catch(function (e) { toast(e.message || 'Ошибка загрузки', true); })
+        .finally(function () { upBtn.disabled = false; });
+    });
+    upload.appendChild(upBtn);
+    panel.appendChild(upload);
+
+    var gen = node('div', 'cert-form');
+    gen.appendChild(node('h4', null, 'Создать самоподписанный'));
+    var genName = document.createElement('input');
+    genName.type = 'text';
+    genName.placeholder = 'имя, например selfsigned';
+    var genDomains = document.createElement('input');
+    genDomains.type = 'text';
+    genDomains.placeholder = 'example.com, www.example.com, 127.0.0.1';
+    gen.appendChild(labeled('Имя', genName));
+    gen.appendChild(labeled('Домены и IP через запятую', genDomains));
+    var genBtn = node('button', 'btn-primary', 'Создать сертификат');
+    genBtn.type = 'button';
+    genBtn.addEventListener('click', function () {
+      var body = new URLSearchParams();
+      body.set('name', genName.value.trim());
+      body.set('domains', genDomains.value.trim());
+      genBtn.disabled = true;
+      apiJson('/admin/api/certs/generate', { method: 'POST', body: body }).then(function (data) {
+        content.settings.https_cert = data.cert.name;
+        setCertEnabled(true);
+        genName.value = ''; genDomains.value = '';
+        setDirty();
+        loadCerts();
+        toast('Сертификат создан. Нажмите «Сохранить».');
+      }).catch(function (e) { toast(e.message || 'Ошибка создания', true); })
+        .finally(function () { genBtn.disabled = false; });
+    });
+    gen.appendChild(genBtn);
+    panel.appendChild(gen);
+
+    return panel;
+  }
+
   function renderBlockList() {
     el.list.replaceChildren();
     content.blocks.forEach(function (b, idx) {
@@ -335,6 +533,8 @@
       var form = node('div', 'fields');
       settingsSchema.forEach(function (field) { form.appendChild(makeField(field, content.settings)); });
       el.body.appendChild(form);
+      el.body.appendChild(buildHttpsPanel());
+      loadCerts();
       return;
     }
     el.addWrap.style.display = '';

@@ -8,9 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY cms/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY cms/app.py .
+COPY cms/app.py cms/run.py ./
 COPY cms/templates ./templates
 COPY cms/static ./static
 COPY styles.css app.js robots.txt sitemap.xml e93abb77d7c6937715c3c6b4c515e556.txt ./
@@ -18,6 +21,6 @@ COPY assets ./assets
 
 RUN mkdir -p /data/uploads /data/backups
 
-EXPOSE 8000
+EXPOSE 8000 8443
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+CMD ["python", "run.py"]

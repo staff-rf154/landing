@@ -4,3 +4,4 @@ __pycache__/
 .backup/
 content/backups/
 content/uploads/
+content/certs/

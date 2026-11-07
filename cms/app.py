@@ -1,14 +1,20 @@
+import copy
+import hashlib
+import ipaddress
 import json
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -20,6 +26,7 @@ SITE_DIR = Path(os.environ.get("SITE_DIR", "/srv/site"))
 CONTENT_FILE = DATA_DIR / "content.json"
 UPLOAD_DIR = DATA_DIR / "uploads"
 BACKUP_DIR = DATA_DIR / "backups"
+CERT_DIR = DATA_DIR / "certs"
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
@@ -31,7 +38,7 @@ ALLOWED_ORIGINS: set[str] = set()
 if not ADMIN_PASSWORD or not SECRET_KEY:
     raise RuntimeError("ADMIN_PASSWORD и SECRET_KEY должны быть заданы")
 
-for d in (DATA_DIR, UPLOAD_DIR, BACKUP_DIR):
+for d in (DATA_DIR, UPLOAD_DIR, BACKUP_DIR, CERT_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 
@@ -159,6 +166,9 @@ SETTINGS_SCHEMA = [
     lst("footer_links", "Подвал: ссылки", [f("label", "Текст"), f("href", "Ссылка")]),
     lst("footer_contacts", "Подвал: контакты", [f("label", "Текст"), f("href", "Ссылка")]),
     f("footer_copyright", "Подвал: копирайт"),
+    {"key": "_https_section", "label": "HTTPS", "type": "section"},
+    f("https_enabled", "HTTPS включён", "bool"),
+    {"key": "https_cert", "label": "Сертификат HTTPS", "type": "select", "options": [], "dynamic": "certs"},
     f("custom_css", "Дополнительный CSS", "textarea"),
 ]
 
@@ -325,6 +335,128 @@ def render_site_text(text: str, request: Request) -> str:
     return text
 
 
+CERT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
+HOST_NAME_RE = re.compile(r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+
+
+def openssl(args: list[str], data: bytes | None = None) -> bytes:
+    """Запускает openssl и возвращает stdout.
+
+    Данные для stdin передаются только явно: без этого процесс не ждёт ввода.
+    """
+    try:
+        proc = subprocess.run(["openssl", *args], input=data, capture_output=True, timeout=30)
+    except FileNotFoundError as exc:
+        raise HTTPException(500, "В образе не найден openssl") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(500, "Истекло время обработки сертификата") from exc
+    if proc.returncode != 0:
+        raise HTTPException(400, "Некорректный сертификат или ключ")
+    return proc.stdout
+
+
+def https_settings() -> dict[str, Any]:
+    settings = load_content().get("settings", {}) or {}
+    return {"enabled": bool(settings.get("https_enabled")), "cert": str(settings.get("https_cert") or "")}
+
+
+def cert_files(name: str) -> tuple[Path, Path]:
+    base = CERT_DIR / name
+    return base / "fullchain.pem", base / "privkey.pem"
+
+
+def cert_name_or_400(name: str) -> str:
+    name = (name or "").strip()
+    if not CERT_NAME_RE.fullmatch(name):
+        raise HTTPException(400, "Имя сертификата: 1–40 символов, латиница, цифры, точка, дефис или подчёркивание")
+    return name
+
+
+def sanitize_cert_name(value: str) -> str:
+    value = re.sub(r"[^A-Za-z0-9._-]+", "-", value or "").strip("-._")[:40]
+    return value if CERT_NAME_RE.fullmatch(value) else ""
+
+
+def cert_meta(path: Path) -> dict[str, Any]:
+    info: dict[str, Any] = {"name": path.name, "valid": False}
+    cert, key = path / "fullchain.pem", path / "privkey.pem"
+    if not (cert.is_file() and key.is_file()):
+        info["error"] = "нет fullchain.pem или privkey.pem"
+        return info
+    try:
+        subject = openssl(["x509", "-in", str(cert), "-noout", "-subject", "-nameopt", "RFC2253"]).decode("utf-8", "replace").strip()
+        issuer = openssl(["x509", "-in", str(cert), "-noout", "-issuer", "-nameopt", "RFC2253"]).decode("utf-8", "replace").strip()
+        end = openssl(["x509", "-in", str(cert), "-noout", "-enddate"]).decode("utf-8", "replace").strip()
+    except HTTPException:
+        info["error"] = "не удалось прочитать сертификат"
+        return info
+    info["valid"] = True
+    info["subject"] = subject.removeprefix("subject=")
+    info["issuer"] = issuer.removeprefix("issuer=")
+    info["self_signed"] = info["subject"] == info["issuer"]
+    raw_end = end.removeprefix("notAfter=").strip()
+    try:
+        expires = datetime.strptime(raw_end, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
+        info["expires"] = expires.isoformat()
+        info["days_left"] = (expires - datetime.now(timezone.utc)).days
+    except ValueError:
+        info["expires"] = raw_end
+    return info
+
+
+def list_certs() -> list[dict[str, Any]]:
+    active = https_settings()
+    certs = []
+    for path in sorted(CERT_DIR.iterdir()):
+        if not path.is_dir() or not CERT_NAME_RE.fullmatch(path.name):
+            continue
+        info = cert_meta(path)
+        info["active"] = info["name"] == active["cert"]
+        certs.append(info)
+    return certs
+
+
+def validate_cert_pair(cert_data: bytes, key_data: bytes) -> None:
+    openssl(["x509", "-noout"], cert_data)
+    openssl(["pkey", "-noout", "-passin", "pass:"], key_data)
+    cert_pub = openssl(["x509", "-pubkey", "-noout"], cert_data)
+    cert_der = openssl(["pkey", "-pubin", "-outform", "DER"], cert_pub)
+    key_der = openssl(["pkey", "-pubout", "-outform", "DER", "-passin", "pass:"], key_data)
+    if hashlib.sha256(cert_der).digest() != hashlib.sha256(key_der).digest():
+        raise HTTPException(400, "Приватный ключ не соответствует сертификату")
+
+
+def cert_common_name(cert_data: bytes) -> str:
+    try:
+        subject = openssl(["x509", "-noout", "-subject", "-nameopt", "RFC2253"], cert_data).decode("utf-8", "replace")
+    except HTTPException:
+        return ""
+    match = re.search(r"CN=([^,]+)", subject)
+    return match.group(1).strip() if match else ""
+
+
+def parse_domains(raw: str, default_host: str) -> tuple[str, list[str]]:
+    parts = [p for p in re.split(r"[\s,]+", raw or "") if p]
+    if not parts:
+        parts = [p for p in (default_host, "localhost", "127.0.0.1") if p]
+    cn = ""
+    sans: list[str] = []
+    for value in parts:
+        try:
+            ipaddress.ip_address(value)
+            sans.append("IP:" + value)
+            cn = cn or value
+            continue
+        except ValueError:
+            pass
+        host = value[2:] if value.startswith("*.") else value
+        if not HOST_NAME_RE.fullmatch(host):
+            raise HTTPException(400, "Некорректное имя домена: " + value)
+        sans.append("DNS:" + value)
+        cn = cn or value
+    return cn, sans
+
+
 def site_context(request: Request) -> dict[str, Any]:
     content = load_content()
     settings = content.get("settings", {})
@@ -410,6 +542,18 @@ async def logout(request: Request):
     return RedirectResponse("/admin/login", status_code=303)
 
 
+def settings_schema_with_certs() -> list[dict[str, Any]]:
+    schema = copy.deepcopy(SETTINGS_SCHEMA)
+    try:
+        names = [cert["name"] for cert in list_certs() if cert.get("valid")]
+    except OSError:
+        names = []
+    for field in schema:
+        if field.get("dynamic") == "certs":
+            field["options"] = names
+    return schema
+
+
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request):
     if not is_admin(request):
@@ -417,7 +561,7 @@ async def admin_page(request: Request):
     return templates.TemplateResponse("admin.html", {
         "request": request,
         "blocks_schema": json.dumps(BLOCK_SCHEMA, ensure_ascii=False),
-        "settings_schema": json.dumps(SETTINGS_SCHEMA, ensure_ascii=False),
+        "settings_schema": json.dumps(settings_schema_with_certs(), ensure_ascii=False),
         "defaults": json.dumps(DEFAULTS, ensure_ascii=False),
     })
 
@@ -438,6 +582,12 @@ async def api_save_content(request: Request):
         data = json.loads(await request.body())
     except json.JSONDecodeError:
         raise HTTPException(400, "Некорректный JSON")
+    settings = data.get("settings") if isinstance(data, dict) else None
+    if isinstance(settings, dict) and settings.get("https_enabled"):
+        name = str(settings.get("https_cert") or "")
+        cert, key = cert_files(name)
+        if not CERT_NAME_RE.fullmatch(name) or not cert.is_file() or not key.is_file():
+            raise HTTPException(400, "Для HTTPS выберите существующий сертификат")
     save_content(data)
     return {"status": "saved"}
 
@@ -466,6 +616,81 @@ async def api_upload(request: Request, name: str = ""):
     target = UPLOAD_DIR / filename
     target.write_bytes(data)
     return {"url": "/uploads/" + filename}
+
+
+@app.get("/admin/api/certs")
+async def api_certs(request: Request):
+    require_api_admin(request)
+    settings = https_settings()
+    return {"enabled": settings["enabled"], "active": settings["cert"], "certs": list_certs()}
+
+
+@app.post("/admin/api/certs/generate")
+async def api_cert_generate(request: Request, name: str = Form(""), domains: str = Form("")):
+    require_api_admin(request)
+    default_host = (request.headers.get("host") or "").split(":")[0]
+    cn, sans = parse_domains(domains, default_host)
+    cert_name = cert_name_or_400(name.strip() or sanitize_cert_name(cn) or "selfsigned")
+    target = CERT_DIR / cert_name
+    if target.exists():
+        raise HTTPException(400, "Сертификат с таким именем уже существует")
+    target.mkdir(parents=True, mode=0o700)
+    try:
+        openssl([
+            "req", "-x509", "-nodes", "-newkey", "rsa:2048", "-sha256", "-days", "825",
+            "-keyout", str(target / "privkey.pem"),
+            "-out", str(target / "fullchain.pem"),
+            "-subj", "/CN=" + cn,
+            "-addext", "subjectAltName=" + ",".join(sans),
+            "-addext", "basicConstraints=critical,CA:FALSE",
+            "-addext", "keyUsage=critical,digitalSignature,keyEncipherment",
+            "-addext", "extendedKeyUsage=serverAuth",
+        ])
+    except HTTPException:
+        shutil.rmtree(target, ignore_errors=True)
+        raise
+    (target / "privkey.pem").chmod(0o600)
+    return {"status": "created", "cert": cert_meta(target)}
+
+
+@app.post("/admin/api/certs/upload")
+async def api_cert_upload(
+    request: Request,
+    name: str = Form(""),
+    certificate: UploadFile = File(...),
+    key: UploadFile = File(...),
+):
+    require_api_admin(request)
+    cert_data = await certificate.read()
+    key_data = await key.read()
+    if not cert_data or not key_data:
+        raise HTTPException(400, "Сертификат и ключ обязательны")
+    if len(cert_data) > 1024 * 1024 or len(key_data) > 1024 * 1024:
+        raise HTTPException(413, "Файл сертификата или ключа больше 1 МБ")
+    validate_cert_pair(cert_data, key_data)
+    cert_name = cert_name_or_400(name.strip() or sanitize_cert_name(cert_common_name(cert_data)) or "cert")
+    target = CERT_DIR / cert_name
+    if target.exists():
+        raise HTTPException(400, "Сертификат с таким именем уже существует")
+    target.mkdir(parents=True, mode=0o700)
+    (target / "fullchain.pem").write_bytes(cert_data)
+    (target / "privkey.pem").write_bytes(key_data)
+    (target / "privkey.pem").chmod(0o600)
+    return {"status": "uploaded", "cert": cert_meta(target)}
+
+
+@app.delete("/admin/api/certs/{name}")
+async def api_cert_delete(request: Request, name: str):
+    require_api_admin(request)
+    cert_name = cert_name_or_400(name)
+    settings = https_settings()
+    if settings["enabled"] and settings["cert"] == cert_name:
+        raise HTTPException(409, "Сертификат используется: сначала выключите HTTPS или выберите другой")
+    target = CERT_DIR / cert_name
+    if not target.is_dir():
+        raise HTTPException(404, "Сертификат не найден")
+    shutil.rmtree(target)
+    return {"status": "deleted"}
 
 
 @app.get("/styles.css")

@@ -27,7 +27,7 @@
         "href": "#tabel-hybrid"
       },
       {
-        "label": "MKT",
+        "label": "Мониторинг",
         "href": "#mkt"
       },
       {
@@ -55,7 +55,7 @@
         "href": "#tabel-hybrid"
       },
       {
-        "label": "MKT Monitoring",
+        "label": "Monitoring",
         "href": "#mkt"
       },
       {
@@ -74,6 +74,8 @@
       }
     ],
     "footer_copyright": "© 2026 Staff RF. Скриншоты — из репозиториев проектов.",
+    "https_enabled": true,
+    "https_cert": "selfsigned",
     "custom_css": ""
   },
   "blocks": [
@@ -193,21 +195,21 @@
         "columns": "3",
         "images": [
           {
-            "src": "/assets/screens/llm-v3-chat.svg",
-            "alt": "Чат LLM V3",
-            "label": "Чат",
-            "caption": "Чат с проверенными ответами и ссылками на источники"
+            "src": "/uploads/926f9109cadf4176bfa86c10a4f394f9.png",
+            "alt": "Настройки LLM V3",
+            "label": "Модель",
+            "caption": "Настройки LLM V3"
           },
           {
-            "src": "/assets/screens/llm-v3-admin.svg",
+            "src": "/uploads/45edbd42314b488ea754c5e57d9be069.png",
             "alt": "Кабинет администратора LLM V3",
-            "label": "Кабинет",
+            "label": "Инфраструктура",
             "caption": "Кабинет администратора: тенанты, статистика и уроки"
           },
           {
-            "src": "/assets/screens/llm-v3-search.svg",
+            "src": "/uploads/c3ec50bd4e1d4dd88c32e6c6b07fa08f.png",
             "alt": "Гибридный поиск LLM V3",
-            "label": "Поиск",
+            "label": "Сиситема",
             "caption": "Гибридный поиск и LLM-судья"
           }
         ]
@@ -562,7 +564,7 @@
       "bg_color": "",
       "bg_image": "",
       "eyebrow": "Продукт 05 · Мониторинг инфраструктуры",
-      "title": "MKT Monitoring — наблюдаемость MikroTik и серверов",
+      "title": "Monitoring — наблюдаемость MikroTik и серверов",
       "lead": "Стек мониторинга устройств MikroTik на Docker: сбор метрик через RouterOS API, визуализация в Grafana, алертинг в Telegram и централизованный сбор логов в Loki. Одиннадцать сервисов в общей сети собирают данные о роутерах, каналах связи, VPN, контейнерах и самом сервере.",
       "chips": [
         "Prometheus",

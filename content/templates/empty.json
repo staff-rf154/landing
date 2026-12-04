@@ -1,0 +1,117 @@
+{
+  "settings": {
+    "site_title": "Новый лендинг",
+    "site_description": "Заготовка лендинга: отредактируйте тексты, блоки и настройки в визуальной админке.",
+    "canonical": "http://localhost:8080/",
+    "brand": "Ваш бренд",
+    "brand_mark": "БР",
+    "accent": "#2563eb",
+    "accent2": "#06b6d4",
+    "bg": "#0b1020",
+    "og_image": "/assets/og-cover.png",
+    "nav": [
+      {
+        "label": "О нас",
+        "href": "#about"
+      },
+      {
+        "label": "Контакты",
+        "href": "#contacts"
+      }
+    ],
+    "footer_name": "Ваш бренд",
+    "footer_note": "Короткое описание компании или продукта.",
+    "footer_links": [
+      {
+        "label": "О нас",
+        "href": "#about"
+      },
+      {
+        "label": "Контакты",
+        "href": "#contacts"
+      }
+    ],
+    "footer_contacts": [
+      {
+        "label": "hello@example.com",
+        "href": "mailto:hello@example.com"
+      }
+    ],
+    "footer_copyright": "© 2026 Ваш бренд",
+    "https_enabled": false,
+    "https_cert": "",
+    "custom_css": ""
+  },
+  "blocks": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "enabled": true,
+      "bg_color": "",
+      "bg_image": "",
+      "eyebrow": "Новый лендинг",
+      "title": "Заголовок вашего",
+      "accent": "продукта",
+      "lead": "Коротко расскажите, что вы предлагаете, для кого это и какую задачу решает. Этот текст, кнопки и факты меняются в админке без правки кода.",
+      "buttons": [
+        {
+          "label": "Оставить заявку",
+          "href": "#contacts",
+          "style": "primary"
+        },
+        {
+          "label": "Подробнее",
+          "href": "#about",
+          "style": "outline"
+        }
+      ],
+      "facts": [
+        {
+          "value": "1",
+          "label": "ключевой факт"
+        },
+        {
+          "value": "24/7",
+          "label": "поддержка"
+        }
+      ]
+    },
+    {
+      "id": "about-block",
+      "type": "text",
+      "enabled": true,
+      "anchor": "about",
+      "alt": false,
+      "bg_color": "",
+      "bg_image": "",
+      "eyebrow": "О предложении",
+      "title": "Почему это выгодно",
+      "lead": "Замените этот блок описанием продукта, услуги или компании.",
+      "body": "<p>Добавьте преимущества, тарифы, отзывы или любой другой HTML. Блоки можно переставлять, включать и выключать, а также добавлять новые из админки.</p>"
+    },
+    {
+      "id": "contacts-block",
+      "type": "cta",
+      "enabled": true,
+      "anchor": "contacts",
+      "bg_color": "",
+      "bg_image": "",
+      "title": "Обсудим ваш проект",
+      "text": "Оставьте контакт для связи — замените этот текст и ссылки на свои в настройках админки.",
+      "contacts": [
+        {
+          "icon": "✉",
+          "label": "hello@example.com",
+          "href": "mailto:hello@example.com"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Написать",
+          "href": "mailto:hello@example.com",
+          "style": "primary"
+        }
+      ]
+    }
+  ]
+}

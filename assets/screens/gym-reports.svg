@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="t d">
+  <title id="t">Gym App — отчёты и аналитика</title>
+  <desc id="d">Место для скриншота отчётов Gym App</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <rect width="1600" height="1000" fill="url(#grid)"/>
+  <rect x="140" y="120" width="1320" height="760" rx="32" fill="#0b1220" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/>
+  <rect x="140" y="120" width="1320" height="72" rx="32" fill="#ffffff" fill-opacity=".06"/>
+  <rect x="140" y="160" width="1320" height="32" fill="#ffffff" fill-opacity=".06"/>
+  <circle cx="190" cy="156" r="9" fill="#f87171"/>
+  <circle cx="220" cy="156" r="9" fill="#fbbf24"/>
+  <circle cx="250" cy="156" r="9" fill="#34d399"/>
+  <rect x="200" y="260" width="260" height="14" rx="7" fill="url(#accent)"/>
+  <text x="200" y="352" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="64" font-weight="800">Отчёты Gym App</text>
+  <text x="200" y="414" fill="#a5b4fc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600">Посещаемость, тренеры, упражнения и вес</text>
+  <rect x="200" y="540" width="760" height="250" rx="22" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/>
+  <rect x="260" y="660" width="70" height="80" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="360" y="620" width="70" height="120" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="460" y="590" width="70" height="150" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="560" y="640" width="70" height="100" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="660" y="570" width="70" height="170" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="760" y="600" width="70" height="140" rx="10" fill="url(#accent)" fill-opacity=".7"/>
+  <rect x="200" y="820" width="760" height="1" fill="#ffffff" fill-opacity=".15"/>
+  <rect x="1020" y="540" width="360" height="250" rx="22" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="1060" y="600" fill="#c7d2fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="26">PDF и CSV</text>
+  <text x="1060" y="650" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22">Экспорт за неделю,</text>
+  <text x="1060" y="686" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22">месяц, квартал или год</text>
+  <text x="200" y="920" fill="#64748b" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24">Скриншот будет добавлен</text>
+</svg>

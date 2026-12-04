@@ -3,7 +3,7 @@ Allow: /
 Disallow:
 
 # Яндекс
-Host: srv.staff-rf.ru
+Host: staff-rf.ru
 Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid
 
-Sitemap: https://srv.staff-rf.ru/sitemap.xml
+Sitemap: https://staff-rf.ru/sitemap.xml

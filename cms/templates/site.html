@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ s.site_title }}</title>
   <meta name="description" content="{{ s.site_description }}">
-  <meta name="keywords" content="Staff RF, LLM V3, llm-doc, RAG, enterprise-поиск, база знаний, LLM-судья, мультитенантность, Табель, Табель Гибрид, учёт рабочего времени, QR-табель, СКУД, отчёты Т-13, 1С, ES256, офлайн-очередь, мониторинг MikroTik, MKT Monitoring, Grafana, Prometheus, Loki, Alertmanager, Docker">
+  <meta name="keywords" content="{{ s.brand }}{% for b in blocks if b.type == 'product' %}, {{ b.title }}{% for c in b.chips %}, {{ c }}{% endfor %}{% endfor %}, Docker, on-premise">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="author" content="{{ s.brand }}">
   <meta name="theme-color" content="{{ s.bg }}">
@@ -40,25 +40,16 @@
       {
         "@type": "Organization",
         "@id": "{{ canonical }}#organization",
-        "name": "Staff RF",
+        "name": {{ (s.brand or 'Staff RF')|tojson }},
         "url": "{{ canonical }}",
         "logo": "{{ canonical }}assets/favicon.png",
-        "image": "{{ canonical }}assets/og-cover.png",
-        "email": "staff-rf@ya.ru",
-        "telephone": "+7-923-706-10-09",
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "sales",
-          "email": "staff-rf@ya.ru",
-          "telephone": "+7-923-706-10-09",
-          "availableLanguage": ["ru"]
-        }
+        "image": "{{ canonical }}assets/og-cover.png"
       },
       {
         "@type": "WebSite",
         "@id": "{{ canonical }}#website",
         "url": "{{ canonical }}",
-        "name": "Staff RF",
+        "name": {{ (s.brand or 'Staff RF')|tojson }},
         "inLanguage": "ru-RU",
         "publisher": { "@id": "{{ canonical }}#organization" }
       },
@@ -66,104 +57,23 @@
         "@type": "WebPage",
         "@id": "{{ canonical }}#webpage",
         "url": "{{ canonical }}",
-        "name": "Staff RF — LLM V3, llm-doc, Табель и Табель Гибрид",
-        "description": "Корпоративные системы: enterprise RAG-платформа LLM V3, лёгкий llm-doc на CPU, QR-учёт рабочего времени «Табель», гибридный табель с 1С и мониторинг MikroTik.",
+        "name": {{ (s.site_title or s.brand or 'Лендинг')|tojson }},
+        "description": {{ (s.site_description or '')|tojson }},
         "inLanguage": "ru-RU",
         "isPartOf": { "@id": "{{ canonical }}#website" },
         "about": { "@id": "{{ canonical }}#organization" },
-        "primaryImageOfPage": "{{ canonical }}assets/og-cover.png",
-        "dateModified": "2026-10-31"
-      },
+        "primaryImageOfPage": "{{ og_image }}"
+      }{% for b in blocks if b.type == 'product' %},
       {
         "@type": "SoftwareApplication",
-        "name": "LLM V3 — корпоративная платформа знаний",
-        "applicationCategory": "KnowledgeManagementApplication",
-        "operatingSystem": "Linux, Docker",
-        "description": "Enterprise RAG-платформа: ответы по базе документов, гибридный поиск, LLM-судья, автообучение на исправлениях и мультитенантность для холдингов.",
-        "url": "{{ canonical }}#llm-v3",
-        "featureList": [
-          "Гибридный поиск Dense + BM25 + RRF",
-          "LLM-судья и проверка фактов",
-          "Автообучение на исправлениях",
-          "Мультитенантность для холдинга",
-          "Память вопросов и готовых ответов",
-          "PostgreSQL + Qdrant + Ollama",
-          "Фоновая индексация больших баз"
-        ],
-        "publisher": { "@id": "{{ canonical }}#organization" }
-      },
-      {
-        "@type": "SoftwareApplication",
-        "name": "llm-doc — лёгкий RAG без GPU",
-        "applicationCategory": "KnowledgeManagementApplication",
-        "operatingSystem": "Linux, Docker",
-        "description": "Локальная RAG-платформа для среднего бизнеса: ответы по корпоративной документации с цитатами, гибридный поиск и автообучение на CPU без видеокарты.",
-        "url": "{{ canonical }}#llm",
-        "featureList": [
-          "Работа на CPU без GPU",
-          "Гибридный поиск dense + BM25",
-          "Reranker BAAI/bge-reranker-v2-m3",
-          "PDF, Office, EPUB, HTML и сайты",
-          "Цитаты и ссылки на документы и страницы",
-          "Тенанты, роли и автообучение",
-          "Переиндексация без простоя"
-        ],
-        "publisher": { "@id": "{{ canonical }}#organization" }
-      },
-      {
-        "@type": "SoftwareApplication",
-        "name": "Табель — QR-учёт рабочего времени",
+        "name": {{ b.title|tojson }},
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Linux, Docker",
-        "description": "Система табелирования: отметки по подписанным QR-кодам, графики и смены, геозоны офисов, отчёты Т-13, делегирование прав, интеграция с 1С и мобильное приложение.",
-        "url": "{{ canonical }}#tabel",
-        "featureList": [
-          "QR-отметки прихода и ухода",
-          "Графики 5/2, 2/2 и произвольные",
-          "Геозоны офисов и переработки",
-          "Отчёты Т-13 и выгрузка в CSV/Excel",
-          "Роли и делегирование прав",
-          "Интеграция с 1С:УПП/ЗУП",
-          "Мобильное приложение Flutter"
-        ],
+        "description": {{ (b.lead or '')|tojson }},
+        "url": "{{ canonical }}#{{ b.anchor or b.id }}",
+        "featureList": [{% for item in b.features %}{{ item.title|tojson }}{% if not loop.last %},{% endif %}{% endfor %}],
         "publisher": { "@id": "{{ canonical }}#organization" }
-      },
-      {
-        "@type": "SoftwareApplication",
-        "name": "Табель Гибрид — самоотметки и интеграция с 1С",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Linux, Docker",
-        "description": "Гибридная система табелирования: QR с подписью ES256, самоотметки с геолокацией, офлайн-очередь, автозакрытие смен, пропуска и REST API для 1С.",
-        "url": "{{ canonical }}#tabel-hybrid",
-        "featureList": [
-          "Криптографическая защита QR ES256",
-          "Идемпотентность отметок",
-          "Автозакрытие смен",
-          "Офлайн-очередь в мобильном приложении",
-          "Пропуска формата банковской карты",
-          "REST API и справочники для 1С",
-          "Веб-панели администратора и оператора"
-        ],
-        "publisher": { "@id": "{{ canonical }}#organization" }
-      },
-      {
-        "@type": "SoftwareApplication",
-        "name": "MKT Monitoring",
-        "applicationCategory": "NetworkManagementApplication",
-        "operatingSystem": "Linux, Docker",
-        "description": "Стек мониторинга MikroTik и серверов: сбор метрик через RouterOS API, дашборды Grafana, логи в Loki, алерты в Telegram и контроль контейнеров.",
-        "url": "{{ canonical }}#mkt",
-        "featureList": [
-          "Метрики MikroTik через RouterOS API",
-          "96 панелей MikroTik в Grafana",
-          "Логи роутеров в Loki",
-          "8 правил алертинга в Telegram",
-          "ICMP-проверки Blackbox",
-          "Метрики контейнеров и хоста",
-          "Мониторинг VPN Amnezia WG"
-        ],
-        "publisher": { "@id": "{{ canonical }}#organization" }
-      }
+      }{% endfor %}
     ]
   }
   </script>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="t d">
+  <title id="t">Gym App — мобильное приложение</title>
+  <desc id="d">Место для скриншота мобильного приложения Gym App</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <rect width="1600" height="1000" fill="url(#grid)"/>
+  <rect x="170" y="110" width="760" height="780" rx="34" fill="#0f172a" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/>
+  <rect x="250" y="180" width="600" height="70" rx="18" fill="#ffffff" fill-opacity=".06"/>
+  <rect x="250" y="300" width="280" height="16" rx="8" fill="url(#accent)"/>
+  <text x="250" y="400" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="58" font-weight="800">Gym App</text>
+  <text x="250" y="458" fill="#a5b4fc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600">Тренер и клиент — в одном приложении</text>
+  <rect x="250" y="520" width="600" height="120" rx="20" fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="286" y="572" fill="#e0e7ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700">Тренировка дня</text>
+  <text x="286" y="612" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24">Упражнения, подходы, результаты и прогресс</text>
+  <rect x="250" y="668" width="600" height="120" rx="20" fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="286" y="720" fill="#e0e7ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700">Календарь и питание</text>
+  <text x="286" y="760" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24">Расписание, рекомендации тренера и уведомления</text>
+  <rect x="1030" y="300" width="380" height="600" rx="44" fill="#111827" stroke="#ffffff" stroke-opacity=".2" stroke-width="3"/>
+  <rect x="1080" y="360" width="280" height="46" rx="14" fill="#ffffff" fill-opacity=".07"/>
+  <rect x="1080" y="440" width="280" height="280" rx="22" fill="url(#accent)" fill-opacity=".18" stroke="#818cf8" stroke-opacity=".5"/>
+  <text x="1112" y="690" fill="#c7d2fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24">Мобильный клиент</text>
+  <text x="170" y="940" fill="#64748b" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24">Скриншот будет добавлен</text>
+</svg>
